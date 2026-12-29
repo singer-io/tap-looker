@@ -287,8 +287,9 @@ class TestDiscover(unittest.TestCase):
                       'content_favorites', 'content_views'):
             self.assertNotIn(child, stream_ids)
 
+    @patch('tap_looker.discover.LOGGER')
     @patch('tap_looker.discover.get_schemas')
-    def test_discover_raises_when_all_parents_forbidden(self, mock_get_schemas):
+    def test_discover_raises_when_all_parents_forbidden(self, mock_get_schemas, mock_logger):
         # Use only probeable (non-POST) parent streams so schemas empties out
         parent_paths = _get_parent_stream_paths()
         mock_schemas = {name: {'properties': {}} for name in parent_paths}
@@ -298,6 +299,17 @@ class TestDiscover(unittest.TestCase):
         client = _make_client(forbidden_streams=list(parent_paths.keys()))
         with self.assertRaises(LookerForbiddenError):
             discover(client)
+        mock_logger.error.assert_called_once()
+        self.assertIn('empty catalog', mock_logger.error.call_args.args[0])
+
+    @patch('tap_looker.discover.LOGGER')
+    @patch('tap_looker.discover.get_schemas', return_value=({}, {}))
+    def test_discover_logs_and_raises_for_empty_schemas(self, mock_get_schemas, mock_logger):
+        with self.assertRaises(LookerForbiddenError):
+            discover(_make_client())
+
+        mock_logger.error.assert_called_once()
+        self.assertIn('empty catalog', mock_logger.error.call_args.args[0])
 
     @patch('tap_looker.discover.get_schemas')
     def test_discover_does_not_mutate_schema_cache(self, mock_get_schemas):
