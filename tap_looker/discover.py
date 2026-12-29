@@ -43,6 +43,10 @@ def _apply_access_checks(client, schemas: dict, field_metadata: dict) -> None:
     _prune_inaccessible_children(schemas, field_metadata)
 
     if not schemas:
+        LOGGER.error(
+            "Discovery returned an empty catalog. Verify that the configured credentials "
+            "have the required read permissions."
+        )
         raise LookerForbiddenError(
             "HTTP-error-code: 403, Error: The account credentials supplied do not have 'read' "
             "access to any of the streams supported by the tap. Data collection cannot be "
